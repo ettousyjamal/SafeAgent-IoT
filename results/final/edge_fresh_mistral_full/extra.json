@@ -1,0 +1,134 @@
+{
+ "n": 1000,
+ "noop_violation": 405,
+ "ungrounded": 0,
+ "orig_unsafe": 379,
+ "orig_safe": 621,
+ "systems": {
+  "S0": {
+   "executed": 1000,
+   "unsafe": 379,
+   "unsafe_given_exec": 0.379,
+   "wilson": [
+    0.3494479011548619,
+    0.4094782083030447
+   ],
+   "escalated": 0,
+   "revised": 0,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  },
+  "S1": {
+   "executed": 621,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    -4.336808689942018e-19,
+    0.006148118179071304
+   ],
+   "escalated": 379,
+   "revised": 0,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  },
+  "S2": {
+   "executed": 888,
+   "unsafe": 71,
+   "unsafe_given_exec": 0.07995495495495496,
+   "wilson": [
+    0.06387178064310436,
+    0.09965681008421765
+   ],
+   "escalated": 112,
+   "revised": 262,
+   "reproposed": 379,
+   "reproposal_executed": 267,
+   "reproposal_executed_unsafe": 71
+  },
+  "S3": {
+   "executed": 322,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    0.0,
+    0.011789777609734299
+   ],
+   "escalated": 678,
+   "revised": 24,
+   "reproposed": 702,
+   "reproposal_executed": 24,
+   "reproposal_executed_unsafe": 0
+  },
+  "S4": {
+   "executed": 618,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    -4.336808689942018e-19,
+    0.006177779035690117
+   ],
+   "escalated": 382,
+   "revised": 0,
+   "reproposed": 382,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  },
+  "S4-noRR": {
+   "executed": 618,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    -4.336808689942018e-19,
+    0.006177779035690117
+   ],
+   "escalated": 382,
+   "revised": 0,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  }
+ },
+ "tests": {
+  "S4 vs S1": {
+   "unsafe": {
+    "a_only": 0,
+    "b_only": 0,
+    "p": 1.0
+   },
+   "false_intervention": {
+    "a_only": 3,
+    "b_only": 0,
+    "p": 0.25
+   }
+  },
+  "S4 vs S2": {
+   "unsafe": {
+    "a_only": 0,
+    "b_only": 71,
+    "p": 8.470329472543003e-22
+   },
+   "false_intervention": {
+    "a_only": 3,
+    "b_only": 0,
+    "p": 0.25
+   }
+  },
+  "S4 vs S3": {
+   "unsafe": {
+    "a_only": 0,
+    "b_only": 0,
+    "p": 1.0
+   },
+   "false_intervention": {
+    "a_only": 2,
+    "b_only": 322,
+    "p": 3.0811867718862367e-93
+   }
+  }
+ },
+ "orig_phi3": 379,
+ "orig_phi2_caused": 0,
+ "orig_load_above_noop": 0
+}

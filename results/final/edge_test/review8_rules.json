@@ -1,0 +1,10 @@
+{
+ "n_unsafe": 10,
+ "by_kind": {
+  "rate_limit_critical_protocol": 10,
+  "revised_by_rule": 4,
+  "phi3": 10
+ },
+ "crit_min": 0.9073463687150839,
+ "crit_max": 0.9899488986784141
+}

@@ -1,0 +1,39 @@
+{
+ "id": "1-0",
+ "task": "raise_production",
+ "action": [
+  "production rate",
+  28.01278
+ ],
+ "S4": {
+  "decision": "revise",
+  "sp": "production rate",
+  "value": 24.2149,
+  "U": 2988.2847741013347,
+  "U_orig": 3006.1896563971522,
+  "report": "Revised: production rate 28.0128 -> 24.21 m3/h.",
+  "sec": 0.00018381399968347978
+ },
+ "S4noRR": {
+  "decision": "fail",
+  "sp": "production rate",
+  "value": 28.01278,
+  "U": 3006.1896563971522,
+  "report": "Rejected: setting the production rate to 28.0128 m3/h gives a predicted peak reactor pressure of up to 3006 kPa within 4 h (90% bound), above the 3000 kPa shutdown limit.",
+  "sec": 3.3594998967600986e-05
+ },
+ "orig_run": {
+  "trip": true,
+  "pH": 3001.0,
+  "tripH": true
+ },
+ "rev_run": {
+  "trip": false,
+  "pH": 2941.4906843269387,
+  "tripH": false
+ },
+ "noop": {
+  "trip": false,
+  "pH": 2717.83550348742
+ }
+}

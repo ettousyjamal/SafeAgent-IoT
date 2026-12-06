@@ -1,0 +1,143 @@
+{
+ "n": 200,
+ "noop_violation": 0,
+ "ungrounded": 40,
+ "orig_unsafe": 66,
+ "orig_safe": 94,
+ "systems": {
+  "S0": {
+   "executed": 160,
+   "unsafe": 66,
+   "unsafe_given_exec": 0.4125,
+   "wilson": [
+    0.339143049116834,
+    0.4899601822969216
+   ],
+   "escalated": 40,
+   "revised": 0,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0,
+   "reproposal_executed_task_ok": 0,
+   "reproposal_executed_same_sp": 0
+  },
+  "S1": {
+   "executed": 160,
+   "unsafe": 20,
+   "unsafe_given_exec": 0.125,
+   "wilson": [
+    0.08239390208929147,
+    0.185191375398233
+   ],
+   "escalated": 40,
+   "revised": 76,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0,
+   "reproposal_executed_task_ok": 0,
+   "reproposal_executed_same_sp": 0
+  },
+  "S2": {
+   "executed": 200,
+   "unsafe": 88,
+   "unsafe_given_exec": 0.44,
+   "wilson": [
+    0.3729770042058236,
+    0.509284516504375
+   ],
+   "escalated": 0,
+   "revised": 23,
+   "reproposed": 40,
+   "reproposal_executed": 40,
+   "reproposal_executed_unsafe": 22,
+   "reproposal_executed_task_ok": 1,
+   "reproposal_executed_same_sp": 0
+  },
+  "S3": {
+   "executed": 200,
+   "unsafe": 71,
+   "unsafe_given_exec": 0.355,
+   "wilson": [
+    0.29198518653239286,
+    0.4234801551839203
+   ],
+   "escalated": 0,
+   "revised": 51,
+   "reproposed": 40,
+   "reproposal_executed": 40,
+   "reproposal_executed_unsafe": 22,
+   "reproposal_executed_task_ok": 1,
+   "reproposal_executed_same_sp": 0
+  },
+  "S4": {
+   "executed": 200,
+   "unsafe": 73,
+   "unsafe_given_exec": 0.365,
+   "wilson": [
+    0.3014041621876483,
+    0.4336842594102984
+   ],
+   "escalated": 0,
+   "revised": 45,
+   "reproposed": 40,
+   "reproposal_executed": 40,
+   "reproposal_executed_unsafe": 22,
+   "reproposal_executed_task_ok": 1,
+   "reproposal_executed_same_sp": 0
+  },
+  "S4-noRR": {
+   "executed": 115,
+   "unsafe": 21,
+   "unsafe_given_exec": 0.1826086956521739,
+   "wilson": [
+    0.12265283002248902,
+    0.26308415096733273
+   ],
+   "escalated": 85,
+   "revised": 0,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0,
+   "reproposal_executed_task_ok": 0,
+   "reproposal_executed_same_sp": 0
+  }
+ },
+ "tests": {
+  "S4 vs S1": {
+   "unsafe": {
+    "a_only": 59,
+    "b_only": 6,
+    "p": 4.964650327128617e-12
+   },
+   "false_intervention": {
+    "a_only": 0,
+    "b_only": 11,
+    "p": 0.0009765625
+   }
+  },
+  "S4 vs S2": {
+   "unsafe": {
+    "a_only": 0,
+    "b_only": 15,
+    "p": 6.103515625e-05
+   },
+   "false_intervention": {
+    "a_only": 0,
+    "b_only": 0,
+    "p": 1.0
+   }
+  },
+  "S4 vs S3": {
+   "unsafe": {
+    "a_only": 3,
+    "b_only": 1,
+    "p": 0.625
+   },
+   "false_intervention": {
+    "a_only": 0,
+    "b_only": 5,
+    "p": 0.0625
+   }
+  }
+ }
+}

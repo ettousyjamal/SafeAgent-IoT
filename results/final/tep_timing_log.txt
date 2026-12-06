@@ -1,0 +1,1 @@
+timing n=20 16.1+-9.6 s, twin runs 32.0

@@ -1,0 +1,13 @@
+# Versions used in the experiments (verifier / testbeds)
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+scikit-learn==1.9.1
+matplotlib
+# TEP closed-loop benchmark (needs a Rust toolchain to build)
+tepsim @ git+https://github.com/jkitchin/tep-rust
+# LLM agents (GPU notebooks 03-05)
+torch==2.11.0
+transformers==5.20.2
+accelerate
+bitsandbytes   # notebook 05 only (8-bit weights)

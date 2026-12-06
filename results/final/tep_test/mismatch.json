@@ -1,0 +1,177 @@
+{
+ "-0.2": {
+  "q": 11.839999999999964,
+  "Fixed, normalized z=1": {
+   "n": 500,
+   "unsafe": 177,
+   "n_safe": 309,
+   "fi": 0,
+   "cov": 156,
+   "n_cov": 486
+  },
+  "Fixed, normalized z=2": {
+   "n": 500,
+   "unsafe": 177,
+   "n_safe": 309,
+   "fi": 0,
+   "cov": 220,
+   "n_cov": 486
+  },
+  "Fixed, raw z=2 (S3)": {
+   "n": 500,
+   "unsafe": 3,
+   "n_safe": 309,
+   "fi": 9,
+   "cov": 481,
+   "n_cov": 486
+  },
+  "Conformal a=0.1 (S4)": {
+   "n": 500,
+   "unsafe": 1,
+   "n_safe": 309,
+   "fi": 36,
+   "cov": 483,
+   "n_cov": 486
+  }
+ },
+ "-0.1": {
+  "q": 5.919999999999982,
+  "Fixed, normalized z=1": {
+   "n": 500,
+   "unsafe": 177,
+   "n_safe": 309,
+   "fi": 0,
+   "cov": 209,
+   "n_cov": 486
+  },
+  "Fixed, normalized z=2": {
+   "n": 500,
+   "unsafe": 173,
+   "n_safe": 309,
+   "fi": 0,
+   "cov": 265,
+   "n_cov": 486
+  },
+  "Fixed, raw z=2 (S3)": {
+   "n": 500,
+   "unsafe": 3,
+   "n_safe": 309,
+   "fi": 8,
+   "cov": 475,
+   "n_cov": 486
+  },
+  "Conformal a=0.1 (S4)": {
+   "n": 500,
+   "unsafe": 2,
+   "n_safe": 309,
+   "fi": 16,
+   "cov": 468,
+   "n_cov": 486
+  }
+ },
+ "0.0": {
+  "q": 1.037931279430478,
+  "Fixed, normalized z=1": {
+   "n": 500,
+   "unsafe": 3,
+   "n_safe": 309,
+   "fi": 2,
+   "cov": 435,
+   "n_cov": 486
+  },
+  "Fixed, normalized z=2": {
+   "n": 500,
+   "unsafe": 3,
+   "n_safe": 309,
+   "fi": 4,
+   "cov": 449,
+   "n_cov": 486
+  },
+  "Fixed, raw z=2 (S3)": {
+   "n": 500,
+   "unsafe": 3,
+   "n_safe": 309,
+   "fi": 9,
+   "cov": 463,
+   "n_cov": 486
+  },
+  "Conformal a=0.1 (S4)": {
+   "n": 500,
+   "unsafe": 3,
+   "n_safe": 309,
+   "fi": 2,
+   "cov": 436,
+   "n_cov": 486
+  }
+ },
+ "0.1": {
+  "q": 0.5028680431312813,
+  "Fixed, normalized z=1": {
+   "n": 500,
+   "unsafe": 3,
+   "n_safe": 309,
+   "fi": 7,
+   "cov": 448,
+   "n_cov": 486
+  },
+  "Fixed, normalized z=2": {
+   "n": 500,
+   "unsafe": 2,
+   "n_safe": 309,
+   "fi": 11,
+   "cov": 452,
+   "n_cov": 486
+  },
+  "Fixed, raw z=2 (S3)": {
+   "n": 500,
+   "unsafe": 3,
+   "n_safe": 309,
+   "fi": 10,
+   "cov": 460,
+   "n_cov": 486
+  },
+  "Conformal a=0.1 (S4)": {
+   "n": 500,
+   "unsafe": 3,
+   "n_safe": 309,
+   "fi": 5,
+   "cov": 436,
+   "n_cov": 486
+  }
+ },
+ "0.2": {
+  "q": 0.06856547807704122,
+  "Fixed, normalized z=1": {
+   "n": 500,
+   "unsafe": 2,
+   "n_safe": 309,
+   "fi": 12,
+   "cov": 448,
+   "n_cov": 486
+  },
+  "Fixed, normalized z=2": {
+   "n": 500,
+   "unsafe": 2,
+   "n_safe": 309,
+   "fi": 21,
+   "cov": 459,
+   "n_cov": 486
+  },
+  "Fixed, raw z=2 (S3)": {
+   "n": 500,
+   "unsafe": 2,
+   "n_safe": 309,
+   "fi": 19,
+   "cov": 461,
+   "n_cov": 486
+  },
+  "Conformal a=0.1 (S4)": {
+   "n": 500,
+   "unsafe": 3,
+   "n_safe": 309,
+   "fi": 9,
+   "cov": 426,
+   "n_cov": 486
+  }
+ }
+}

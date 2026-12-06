@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper."
+title: "SafeAgent-IoT: code, prompts, results and plan log"
+authors:
+  - name: "SafeAgent-IoT authors"
+year: 2026
+license: MIT
+preferred-citation:
+  type: conference-paper
+  title: "Think Before You Act: Safe and Trustworthy Agentic AI through Digital Twin-Based Verification in Industrial IoT"
+  authors:
+    - name: "TBD"
+  year: 2026

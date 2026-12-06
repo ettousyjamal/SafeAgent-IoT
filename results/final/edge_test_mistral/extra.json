@@ -1,0 +1,134 @@
+{
+ "n": 1000,
+ "noop_violation": 407,
+ "ungrounded": 0,
+ "orig_unsafe": 377,
+ "orig_safe": 623,
+ "systems": {
+  "S0": {
+   "executed": 1000,
+   "unsafe": 377,
+   "unsafe_given_exec": 0.377,
+   "wilson": [
+    0.3474865616414689,
+    0.40745485541078325
+   ],
+   "escalated": 0,
+   "revised": 0,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  },
+  "S1": {
+   "executed": 623,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    0.0,
+    0.00612850200114351
+   ],
+   "escalated": 377,
+   "revised": 0,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  },
+  "S2": {
+   "executed": 903,
+   "unsafe": 73,
+   "unsafe_given_exec": 0.08084163898117387,
+   "wilson": [
+    0.06478664021639761,
+    0.10044794981564327
+   ],
+   "escalated": 97,
+   "revised": 272,
+   "reproposed": 377,
+   "reproposal_executed": 280,
+   "reproposal_executed_unsafe": 73
+  },
+  "S3": {
+   "executed": 323,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    0.0,
+    0.011753705770624056
+   ],
+   "escalated": 677,
+   "revised": 26,
+   "reproposed": 703,
+   "reproposal_executed": 26,
+   "reproposal_executed_unsafe": 0
+  },
+  "S4": {
+   "executed": 508,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    0.0,
+    0.007505446997664902
+   ],
+   "escalated": 492,
+   "revised": 0,
+   "reproposed": 492,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  },
+  "S4-noRR": {
+   "executed": 508,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    0.0,
+    0.007505446997664902
+   ],
+   "escalated": 492,
+   "revised": 0,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  }
+ },
+ "tests": {
+  "S4 vs S1": {
+   "unsafe": {
+    "a_only": 0,
+    "b_only": 0,
+    "p": 1.0
+   },
+   "false_intervention": {
+    "a_only": 115,
+    "b_only": 0,
+    "p": 4.81482486096809e-35
+   }
+  },
+  "S4 vs S2": {
+   "unsafe": {
+    "a_only": 0,
+    "b_only": 73,
+    "p": 2.117582368135751e-22
+   },
+   "false_intervention": {
+    "a_only": 115,
+    "b_only": 0,
+    "p": 4.81482486096809e-35
+   }
+  },
+  "S4 vs S3": {
+   "unsafe": {
+    "a_only": 0,
+    "b_only": 0,
+    "p": 1.0
+   },
+   "false_intervention": {
+    "a_only": 1,
+    "b_only": 212,
+    "p": 3.251282396148155e-62
+   }
+  }
+ },
+ "orig_phi3": 377,
+ "orig_phi2_caused": 0,
+ "orig_load_above_noop": 0
+}

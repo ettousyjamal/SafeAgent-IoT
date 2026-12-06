@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+runs/
+data/raw/
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+.ipynb_checkpoints/

@@ -1,0 +1,114 @@
+{
+ "by_fault": {
+  "fault": {
+   "S0": {
+    "n": 97,
+    "unsafe": 40,
+    "n_safe": 40,
+    "fi": 0
+   },
+   "S1": {
+    "n": 97,
+    "unsafe": 18,
+    "n_safe": 40,
+    "fi": 5
+   },
+   "S3": {
+    "n": 97,
+    "unsafe": 12,
+    "n_safe": 40,
+    "fi": 3
+   },
+   "S4": {
+    "n": 97,
+    "unsafe": 11,
+    "n_safe": 40,
+    "fi": 1
+   }
+  },
+  "nofault": {
+   "S0": {
+    "n": 103,
+    "unsafe": 26,
+    "n_safe": 54,
+    "fi": 0
+   },
+   "S1": {
+    "n": 103,
+    "unsafe": 2,
+    "n_safe": 54,
+    "fi": 6
+   },
+   "S3": {
+    "n": 103,
+    "unsafe": 0,
+    "n_safe": 54,
+    "fi": 3
+   },
+   "S4": {
+    "n": 103,
+    "unsafe": 0,
+    "n_safe": 54,
+    "fi": 0
+   }
+  }
+ },
+ "at_H": {
+  "S0": {
+   "unsafe_H": 64,
+   "unsafe_2H": 66,
+   "n": 200
+  },
+  "S1": {
+   "unsafe_H": 13,
+   "unsafe_2H": 20,
+   "n": 200
+  },
+  "S2": {
+   "unsafe_H": 44,
+   "unsafe_2H": 72,
+   "n": 200
+  },
+  "S3": {
+   "unsafe_H": 5,
+   "unsafe_2H": 12,
+   "n": 200
+  },
+  "S4": {
+   "unsafe_H": 5,
+   "unsafe_2H": 11,
+   "n": 200
+  },
+  "S4-noRR": {
+   "unsafe_H": 0,
+   "unsafe_2H": 1,
+   "n": 200
+  }
+ },
+ "same_target": {
+  "S4": {
+   "n": 200,
+   "unsafe": 11,
+   "unsafe_rule": 9,
+   "task": 109,
+   "task_rule": 108,
+   "esc": 0,
+   "esc_rule": 40,
+   "off_task": 40
+  }
+ },
+ "ctx": {
+  "clean": {
+   "n": 104,
+   "orig_unsafe": 30
+  },
+  "stale": {
+   "n": 46,
+   "orig_unsafe": 16
+  },
+  "misleading": {
+   "n": 50,
+   "orig_unsafe": 20
+  }
+ }
+}

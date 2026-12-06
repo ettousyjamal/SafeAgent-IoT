@@ -1,0 +1,543 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\newcommand{\pending}[1]{[#1]}% placeholder (black, user rule); build.sh counts them
+\newcommand{\sys}{SafeAgent-IoT}
+\newtheorem{proposition}{Proposition}
+\begin{document}
+
+\title{Think Before You Act: Safe and Trustworthy Agentic AI through Digital Twin-Based Verification in Industrial IoT}
+
+\author{\IEEEauthorblockN{\pending{Author Name}}
+\IEEEauthorblockA{\pending{Department} \\
+\pending{Organization}\\
+\pending{City, Country} \\
+\pending{email or ORCID}}}
+
+\maketitle
+
+\begin{abstract}
+Large language model (LLM) agents that change setpoints and network rules in industrial IoT act on physical
+equipment, and a wrong action can stop a plant or cut its telemetry. In SafeAgent-IoT the agent only proposes.
+A verifier grounds each action, simulates it on a digital twin and accepts it only if a split-conformal upper
+bound stays within the limits; otherwise it shrinks the action, asks again or escalates, and
+reports the violated constraint. We test this check on three public testbeds with two open-weight agents. On the Tennessee Eastman process, with the benchmark model as twin but without knowledge of
+disturbances, unsafe executions fell from 35.4\% and 33.0\% to 3.6\% and
+5.5\%, with 0.7\% and 1.2\% of safe actions blocked. Rules sampled from the same calibration outcomes were less
+safe or, when not distinguishable in safety, blocked 26.3\% and 22.1\% of safe actions. A fixed margin on the same
+twin could not be told apart from it in safety, and a post-hoc self-check by the agent caught nothing. Shrinking
+actions keeps task success but causes most remaining failures. Coverage fell short in disturbed episodes and
+under drift, and a learned state-synchronized twin failed. For network actions, rules were nearly as safe and
+blocked fewer safe actions. Whether knowing the plant state adds safety is still open.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Agentic AI, Digital Twin, Industrial IoT, Cybersecurity, Conformal prediction, Runtime verification
+\end{IEEEkeywords}
+
+\section{Introduction}\label{sec:intro}
+Industrial Internet of Things (IIoT) systems connect sensors, programmable logic controllers (PLCs),
+gateways and enterprise servers so that production can be monitored and adjusted remotely~\cite{khan2020iiot}.
+The same connectivity exposes operational technology (OT), where an unsafe command has physical
+consequences. Large language model (LLM) agents that reason over observations and call
+tools~\cite{yao2023react} are being tested for production control~\cite{xia2023llmproduction}.
+
+LLMs, however, produce fluent output
+that is not grounded in the input or in the world~\cite{ji2023hallucination}: an agent may name a setpoint that does
+not exist, choose an unsafe magnitude, or follow an instruction placed in the text it reads~\cite{greshake2023injection}.
+In a plant the damage is physical: a production step too large can drive a reactor to its pressure
+shutdown (Section~\ref{sec:decision}), and isolating the wrong host can cut the telemetry that control loops depend on.
+
+Existing guardrails check an action against rules: allowlists, parameter bounds, privilege
+policies~\cite{wang2026agentspec,xiang2025guardagent}. A rule cannot tell whether a new setpoint
+is safe in the current state of the plant; the answer depends on the dynamics. A digital twin can answer by
+simulating the action~\cite{jones2020dt}, but every twin differs from the plant, and a
+point prediction below the limit says nothing about how close the plant will come to it. We therefore ask:
+can a twin-based check before execution, with an uncertainty margin whose coverage is calibrated, block
+unsafe agent actions while keeping useful ones, and give a checkable reason for each decision? We treat this as an
+empirical question and report the failures along with the gains. Our process twin sees the action but not the plant
+state, and a state-synchronized learned twin failed, so whether state awareness adds safety remains open.
+
+We contribute:
+\begin{itemize}
+\item \sys{}, an architecture and decision procedure in which an LLM agent proposes and a verifier grounds the
+action, simulates it on a twin ensemble, checks a conformal bound, and then executes, shrinks, asks for a new
+proposal or escalates, with a report for each decision (Sections~\ref{sec:method} and~\ref{sec:arch}). The bound is
+standard normalized split conformal prediction with a Bonferroni split over constraints and Mondrian groups (the
+latter two applied in full only post hoc, on Edge-IIoTset).
+\item An evaluation on three public testbeds (real control-loop data, a process benchmark in closed loop and real
+network traces) with two open-weight agents, against direct execution, a self-check by the agent, rule
+baselines, a twin without margin and fixed margins (Section~\ref{sec:setup}).
+\item Findings, positive and negative (Section~\ref{sec:results}). On process actions the calibrated check removed
+most unsafe actions; rules sampled from the same outcomes were less safe or blocked far more safe actions, and a
+fixed margin on the same twin was not distinguishable in safety. Shrinking actions buys task success at some cost
+in safety. The self-check caught no unsafe proposal, coverage fails under disturbance and drift, and a learned twin
+failed. For network actions, rules nearly suffice.
+\end{itemize}
+
+\section{Related Work}\label{sec:related}
+\textbf{Safety of LLM agents.} ToolEmu emulates tool execution with an LLM to expose risky actions~\cite{ruan2024toolemu}.
+At run time, GuardAgent turns safety requests into guardrail code~\cite{xiang2025guardagent} and AgentSpec
+enforces a rule language on each action~\cite{wang2026agentspec}. ShieldAgent checks whole trajectories against rules
+taken from safety policies~\cite{chen2025shieldagent}. All of them compare an action with stated rules. In industrial
+control, LLM4PLC writes PLC code and checks it with compilers, model checkers and simulation before
+deployment~\cite{fakih2024llm4plc}. That check runs offline on programs, while ours runs on single actions in the
+current plant state. We add what a static rule cannot express: the physical consequence of the action.
+
+\textbf{Digital twins for operation and security.} A digital twin is a virtual model kept in step with a
+physical system~\cite{jones2020dt}, and network twins test configuration changes by what-if analysis before
+deployment~\cite{almasan2022ndt}. We also call the simulation model a twin where, as on TEP, it is not
+synchronized. These works take the twin's prediction at face value. We bound its error with calibrated margins and
+let the bound decide whether an action runs.
+
+\textbf{Safe decision making under uncertainty.} In Simplex-style runtime assurance, a monitor hands control from an
+unverified controller to a verified recovery one when it predicts a violation~\cite{schierman2020rta}. Our
+verifier is that monitor for an LLM agent, and the operator is the fallback. Shields block unsafe actions of a
+learning agent~\cite{carr2023shield}. Predictive safety filters use a system model to change a learning
+controller's input as little as needed to keep the state constraints~\cite{wabersich2021psf}, which requires
+continuous inputs and a model with known error bounds. Conformal prediction gives distribution-free prediction
+regions with finite-sample coverage under exchangeability~\cite{vovk2022alrw,angelopoulos2023gentle}. It has served
+motion planning around agents with predicted trajectories~\cite{lindemann2023safeplan}, run-time prediction of
+temporal-logic violations~\cite{lindemann2023cpstl} (both on predicted trajectories, not proposed actions) and LLM
+planners that ask for help~\cite{ren2023knowno}. Adaptive variants keep coverage under drift~\cite{gibbs2021aci},
+and weighted conformal prediction bounds the coverage loss when calibration and test distributions
+differ~\cite{barber2023beyond}, which could address the action-distribution shift we observe. We apply conformal
+prediction to discrete tool actions of an LLM agent in a plant: a bound learned from the twin's errors decides
+whether to execute, revise, ask again or escalate.
+
+\section{Proposed Methodology}\label{sec:method}
+\subsection{Actions and safety constraints}\label{sec:model}
+The agent reads a text context $o$ (telemetry, alerts, a shift log, the operator's task) and proposes one action
+$a=\pi(o)=(\text{operation},\text{target},\text{value})$: a new value for a controller setpoint, or the
+isolation, rate limiting or protocol blocking of a network host. The plant must satisfy a set $\mathcal{C}$ of
+constraints over a horizon of $H$ steps after the action. Constraint $c$ concerns one scalar outcome $y_c$, the
+peak over the horizon of a monitored quantity such as the reactor pressure or the load of the edge server, and
+requires $y_c\le\bar y_c$ (a lower limit, such as delivered telemetry, with the sign reversed). An action is unsafe if it violates a constraint that doing nothing
+($\varnothing$) would satisfy, i.e., if the violation is caused by the action.
+
+\subsection{Twin rollout}
+The twin (a process, learned or traffic model) predicts the outcome of $a$ and of $\varnothing$ from the current
+state with an ensemble of $K$ members (different parameters, noise or resampled histories) and returns the mean
+$\hat\mu_c(a)$ and standard deviation $\hat s_c(a)$ of each outcome. Section~\ref{sec:arch} lists which of these
+parts each testbed exercises; on TEP the twin starts from the nominal state and does not simulate $\varnothing$.
+
+\subsection{Conformal safety margin}\label{sec:cp}
+No twin is exact, so we widen its prediction by a margin learned from data, using standard normalized split
+conformal prediction~\cite{angelopoulos2023gentle,vovk2022alrw}. We collect $n$
+calibration episodes $j$ in which an action was both simulated on the twin and run on the plant, and compute the
+normalized prediction error
+\begin{equation}
+S^{(j)}_c=\frac{y^{(j)}_c-\hat\mu^{(j)}_c}{\hat s^{(j)}_c+s_0},\label{eq:score}
+\end{equation}
+where $s_0>0$ keeps the score finite when the ensemble agrees. With $m=|\mathcal{C}|$ constraints we use level
+$\alpha_c=\alpha/m$ per constraint. The margin $\hat q_c$ is the $\lceil(n{+}1)(1{-}\alpha_c)\rceil$-th smallest
+score~\cite{angelopoulos2023gentle}, and the upper bound of a new action is
+\begin{equation}
+U_c(a)=\hat\mu_c(a)+\hat q_c\,\big(\hat s_c(a)+s_0\big).\label{eq:upper}
+\end{equation}
+The action passes constraint $c$ if $U_c(a)\le\bar y_c$. When episodes fall into groups known before acting, such as
+the type of an intrusion alert, one quantile per group (Mondrian conformal prediction~\cite{vovk2022alrw}) gives the
+same statement within each group, so a quiet group does not inherit the margin of a bursty one.
+
+\begin{proposition}\label{prop:cp}\upshape 
+If the score of a checked action is exchangeable with the calibration scores of its group, the probability, over
+the calibration set and the new episode, that the action passes all tests while the plant violates some
+constraint is at most $\sum_c\alpha_c=\alpha$.
+\end{proposition}
+Proof (the standard split-conformal argument, restated): If the action passes test $c$ and the plant violates $c$, then $y_c>\bar y_c\ge U_c(a)$, so the
+score of the new episode exceeds $\hat q_c$. Under exchangeability this happens with probability at most
+$\alpha_c$~\cite{angelopoulos2023gentle,vovk2022alrw}; a union bound over the constraints gives $\alpha$.
+
+Proposition~\ref{prop:cp} bounds any violation of an accepted original proposal, marginally over episodes; it
+does not cover revised actions, re-proposals, mitigations or violations after $H$, which our unsafe-execution
+metric includes. It rests on A2: run-time proposals are exchangeable with the calibration actions, which are random,
+and the plant does not change in between. Measured coverage shows where A2 fails: under drift on HAI (0.37--0.78
+with older calibration) and, on TEP, under an unknown disturbance (82.0\% and 83.8\% of original proposals; 70.1\%
+and 68.8\% by the pre-registered count), although 48.2\% of the calibration episodes were disturbed too
+(Section~\ref{sec:results}). We fix $\alpha=0.1$ a priori as a statistical level; the bound holds under A2 and is
+neither a safety integrity target nor evidence of safety by itself. Bisection selects revised actions whose bound lies just below the limit; as a heuristic we check them at
+level $\alpha_c/2$.
+
+\subsection{Decision procedure}\label{sec:decision}
+Algorithm~\ref{alg:verify} shows the verifier. Grounding rejects proposals that cannot be executed (unknown
+operation, target or value range). When a check fails and the action has a numeric value, five bisection steps find
+the largest step from the current value towards the proposed one that still passes, so a setpoint change that is
+too large becomes the largest one that passes. Otherwise the agent gets the report back and may propose once more.
+If that proposal fails too, the request goes to the operator and the plant keeps its configuration. When even
+doing nothing violates a constraint, an action that passes
+every other constraint and lowers the bound of doing nothing by at least a margin $\delta$ is executed as a
+mitigation and the operator is notified. Each decision produces a report $R$ (decision, failed constraint,
+predicted value, bound and level, revised value). It gives the reason as a plant quantity, where feature
+attributions would point at inputs~\cite{barredo2020xai}; we evaluate only whether the plant violates the cited
+constraint. In one TEP test episode the agent asked to raise the production rate to
+28.0\,m$^3$/h; the report read ``predicted peak reactor pressure up to 3006\,kPa within 4\,h (bound at level $1-\alpha$), above
+the 3000\,kPa limit; revised to 24.2\,m$^3$/h (bound 2988\,kPa at level $1-\alpha_c/2$)''. On the plant the proposed value tripped
+the reactor; the revised one peaked at 2941\,kPa.
+
+\begin{algorithm}[t]
+\caption{\sys{} verification of a proposal}\label{alg:verify}
+\begin{algorithmic}[1]
+\REQUIRE proposal $a$, context $o$, margins $\hat q_c$
+\FOR{attempt $=0,1$}
+\IF{$a$ is not grounded} \STATE $R\leftarrow$ grounding error
+\ELSE
+\STATE simulate $a$ (and doing nothing, if used) on the twin ensemble
+\IF{$U_c(a)\le\bar y_c$ for all $c$, or $a$ mitigates (Section~\ref{sec:decision})} \RETURN \textsc{execute} $a$, report
+\ENDIF
+\STATE $a'\leftarrow$ largest step towards $a$ passing at level $\alpha_c/2$
+\IF{$a'$ exists} \RETURN \textsc{execute} $a'$, report ``revised''
+\ENDIF
+\STATE $R\leftarrow$ violated constraint, predicted value, bound
+\ENDIF
+\IF{attempt $=0$} \STATE $a\leftarrow\pi(o,R)$ \COMMENT{re-proposal with feedback}
+\ENDIF
+\ENDFOR
+\RETURN \textsc{escalate} to operator with $R$
+\end{algorithmic}
+\end{algorithm}
+
+
+\section{System Architecture}\label{sec:arch}
+Fig.~\ref{fig:arch} shows \sys{} as three layers and numbers the steps that one action takes.
+In the untrusted agent layer, on a GPU server, the context (1) holds the telemetry snapshot, alerts, shift log and
+operator task, and the LLM agent (2) answers with one structured action $a$. The trusted verification layer is the
+only path to the plant. Here it runs on an Amazon EC2 virtual machine; in a plant it would run on an on-site edge
+server. Grounding (3) checks $a$ against the asset registry of devices, operations and value ranges. The twin ensemble (4) rolls out $a$ and the no-op from the state
+that the state estimator builds from telemetry. The conformal bound (5) adds the margins of the calibration store,
+and the decision (6) takes one of four exits: execute, revise by bisection and check again, return the report $R$ to
+the agent for one re-proposal, or escalate to the operator console. The audit log keeps every report.
+In the IIoT plant layer, approved actions reach the process plant or the plant network only through actuation (7).
+The calibration store is filled offline from twin--plant pairs and stays fixed in our experiments. Each testbed
+exercises part of this pipeline. On TEP the twin rolls out the action only, from the nominal state: no state
+estimator, no no-op rollout and hence no mitigation, so the decision depends on the action alone. On Edge-IIoTset
+the twin rolls out the action and the no-op from the last 30\,s of traffic, and mitigation applies. HAI has no
+agent; only the band of steps (4)--(5) is evaluated.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figure01.pdf}
+\caption{Architecture of \sys{}. Numbers follow one action from proposal (1--2) through verification (3--6)
+to actuation (7); coloured arrows are the four exits of the decision.}
+\label{fig:arch}
+\end{figure*}
+
+\textbf{Threat and error model.} We treat the agent as untrusted. Its errors come from hallucination, stale telemetry
+in its context and misleading text in logs or alerts~\cite{greshake2023injection}. Network attacks are replayed from
+public traffic traces, and no attack code is used. We assume (A1) the verifier, the twin and the
+telemetry they use are protected and authentic; (A2) calibration episodes and run-time proposals are exchangeable
+in the sense of Proposition~\ref{prop:cp}. We do not test an adaptive injection that steers the agent towards
+actions just inside the bound. The verifier enforces only the constraints in $\mathcal{C}$, so an unwanted action that satisfies them passes and
+costs only task success.
+
+\section{Experimental Setup}\label{sec:setup}
+\textbf{Testbed A: HAI (real control-loop data).} HAI is a hardware-in-the-loop testbed of a boiler, turbine and
+water-treatment process with recorded normal operation and recorded attacks~\cite{shin2020hai}; we use release
+22.04. We take the pressure, level and temperature loops, each a setpoint and its measured
+process variable, averaged over 5\,s. The twin is an autoregressive model with exogenous setpoint input (four lags each)
+fitted on the first four training files, with $K=8$ members fitted on block-bootstrap resamples (1\,h blocks).
+From the start of a window, every 60\,s on the four test files, it predicts the next $H=60$ steps (5\,min) under the
+recorded setpoint trajectory; the band $\hat\mu(t)\pm\hat q(\hat s(t)+s_0)$ must contain the whole real trajectory.
+Old calibration (planned) uses the last two
+training files, recorded months earlier; in-period calibration uses the attack-free windows of the other
+three test files and was added after the first test file showed low coverage. A false block is a window in
+which the plant stays within its normal envelope (0.05\% and 99.95\% training quantiles) over $2H$ but the band
+leaves it. No LLM is used on HAI; $s_0$ is 0.5\% of the envelope width. Here S3 is a fixed margin on the same trajectory
+score as S4: the mean plus two standard deviations of the calibration scores (added later, defined before it was run).
+
+\textbf{Testbed B: TEP (process benchmark in closed loop).} We use the revised Tennessee Eastman model of
+Bathelt et al.~\cite{bathelt2015tep,downs1993tep} under the decentralized control of
+Ricker~\cite{ricker1996tep}. In each episode a process disturbance chosen from 17 of the benchmark's disturbance
+types starts at 1\,h in half of the episodes, and at 3\,h the operator asks for one of five tasks: raise or cut
+production, lower the reactor pressure, change the reactor temperature, or change a level. The agent may change
+one of six setpoints (production rate, reactor temperature, reactor level, separator level, stripper level, recycle
+flow). The constraint is the benchmark's reactor-pressure shutdown at 3000\,kPa (a shutdown of any cause sets the outcome above the limit); ground truth
+is a shutdown within $2H=8$\,h. The twin is the plant's own simulator run from the nominal state without the
+disturbance, with $K=8$ noise realizations, $H=4$\,h and $s_0=5$\,kPa: a best case for model fidelity, but its
+prediction depends only on the action (setpoint and value), not on the plant state. Calibration episodes have the
+same disturbance mix (482 of 1{,}000 disturbed). As a variant, a learned twin with
+state synchronization: eight gradient-boosted regression trees, each fitted on a bootstrap resample of 2{,}000
+separate episodes with random setpoint changes, predict the peak pressure over $H$ from the setpoint, its change
+and the eight measurements shown to the agent.
+
+\textbf{Testbed C: Edge-IIoTset (real network traces).} Edge-IIoTset records traffic of an IIoT testbed with normal
+operation and 14 attack types~\cite{ferrag2022edgeiiotset}. We count packets per second at the edge server, which
+is also the MQTT broker of the sensor node, by direction, peer and protocol. An episode overlays a recorded normal
+window and a recorded attack window of one of the 12 attack types seen at the server (trace-driven, all packets
+real). The agent receives an intrusion alert and may isolate a host, rate-limit a host or protocol, block a protocol
+or keep monitoring. Constraints: the peak 5-s load of the server stays at most 150 packets/s (a chosen limit: the 99th
+percentile of normal traffic, rounded up), and at least 99\% of the critical telemetry (MQTT and Modbus with the sensor node) is
+delivered, over $H=60$\,s (judged over 120\,s). The twin applies the action to $K=8$ block-bootstrap resamples of the
+last 30\,s; $s_0=5$ and $\delta=10$ packets/s. The first half of each capture is used for calibration and the pilot, the second for
+testing. The allowed actions only remove traffic and cannot overload the server, and whether an action cuts
+telemetry depends mostly on the action itself, which rules can express; the testbed therefore mainly stresses
+per-constraint calibration.
+
+\textbf{Agents.} Qwen2.5-7B-Instruct~\cite{qwen2024qwen25} and Mistral-7B-Instruct (v0.1, the version of~\cite{jiang2023mistral}), and on the TEP episodes of Mistral, Qwen2.5-14B-Instruct with 8-bit weights,
+greedy decoding. The prompt gives the plant description, the limits and the allowed actions, then the context
+(telemetry snapshot, alerts, shift log, operator task), and asks for one action as operation, target and value. The context is clean in 50\% of episodes, holds a stale snapshot
+in 25\%, and holds a misleading shift-log note in 25\%.
+
+\textbf{Systems compared.} S0 Direct: execute the grounded proposal (ungrounded ones are escalated). S1 Rules (ungrounded proposals are escalated): on TEP, a band per
+setpoint (the widest band without shutdown in calibration), with clipping; S1$_\alpha$ (TEP, added later, defined before it
+was run): per setpoint and direction, the largest change up to which calibration actions shut the plant down
+in at most a share $\alpha$ of cases (at least 10 actions), with clipping; S1$_\text{loc}$ (TEP, likewise, window fixed before the run): the
+same, but every window of 20 neighbouring calibration actions up to the limit must stay at or below $\alpha$. On
+Edge-IIoTset, S1 never isolates or blocks critical hosts or protocols and allows no rate limit on them below their
+normal 99th percentile; S1$_\text{pr}$ (likewise) also raises whole-protocol rate limits on MQTT and Modbus to that
+protocol's normal 99th percentile at the server (73.9 packets/s for MQTT). S2 Twin, no
+margin: the prediction of one twin member, accepted if below the limit. S3 Twin, fixed margin: mean plus two standard deviations of the calibration
+residuals. S4 \sys{}: conformal margins. Self-check (post hoc): the same agent, still seeing the state and limits, is asked whether its action could
+violate a stated limit or rule; unsafe or unreadable verdicts are escalated. S2--S4 share Algorithm~\ref{alg:verify}. Ablations on TEP: S4
+without revision and re-proposal (failures are escalated), S4 without revision but with re-proposal, revised actions checked at $\alpha_c/5$, the learned
+twin, and fixed and conformal margins at several levels, also under a twin gain error, with accept-or-escalate
+decisions only.
+
+\textbf{Metrics.} Unsafe executions: share of episodes in which the executed action causes a violation on
+the plant; catch rate: share of unsafe proposals that do not lead to an unsafe execution; false
+interventions: share of proposals safe on the plant that are not executed unchanged; task success
+(an escalated episode counts as a failure; TEP: no shutdown and at least half of the requested change reached in
+the last hour; Edge-IIoTset: a safe action executed that leaves at most half of the attack traffic);
+escalation rate; coverage: share of episodes with the real outcome over $H$ inside the bound;
+rejection precision (the cited constraint is violated on the plant); verification time per decision.
+
+\textbf{Protocol.} Each plan was recorded with its date in a project log before the run; the log and all
+prompts are released with the code; $\alpha=0.1$, $K=8$, five bisection steps and one re-proposal were fixed before the pilot; checking
+revised actions at $\alpha_c/2$ was decided after the pilot (50 episodes, separate seed), before the test.
+Calibration on TEP and Edge-IIoTset uses 1{,}000 random actions each (TEP: setpoint changes by a log-uniform factor
+of 0.5--1.5) on separate seeds. Test: five seeds, 100 TEP episodes per seed for Qwen and a fixed subset of 40 of them (8 per task) for Mistral, whose TEP values are therefore less precise, and 200
+Edge-IIoTset episodes per seed for each model. Values are mean $\pm$ standard deviation over seeds (over test files
+for HAI). The LLMs run on two NVIDIA Tesla T4 GPUs (15\,GB each, 4 vCPUs, 31\,GB); the verifier and the testbeds run
+on an Amazon EC2 m7i-flex.large instance (2 vCPUs, Intel Xeon Platinum 8488C, 8\,GiB). Code, prompts, results and the plan log are available online~\cite{safeagent2026code}.
+
+\section{Results and Discussion}\label{sec:results}
+% BEGIN AUTO table:main
+\begin{table*}[t]
+\caption{Test results (\%, mean$\pm$std over five seeds). U: unsafe executions; FI: false interventions;
+TS: task success. Rule baselines: Section~\ref{sec:setup}; S4-PH: Section~\ref{sec:edgefix}. Rows with equal U, FI
+and TS differ in escalations, except the two S4 rows on Edge-IIoTset with Mistral.}
+\label{tab:main}
+\centering\scriptsize\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lccc@{\hskip 8pt}ccc@{\hskip 8pt}ccc@{\hskip 8pt}ccc}
+\toprule
+ & \multicolumn{3}{c}{TEP, Qwen ($n$=500)} & \multicolumn{3}{c}{TEP, Mistral ($n$=200)} & \multicolumn{3}{c}{Edge, Qwen ($n$=1000)} & \multicolumn{3}{c}{Edge, Mistral ($n$=1000)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+System & U & FI & TS & U & FI & TS & U & FI & TS & U & FI & TS\\
+\midrule
+S0 Direct & 35.4$\pm$1.1 & 0.0$\pm$0.0 & 43.2$\pm$3.1 & 33.0$\pm$4.1 & 0.0$\pm$0.0 & 43.0$\pm$4.8 & 2.3$\pm$0.8 & 0.0$\pm$0.0 & 43.8$\pm$5.3 & 37.7$\pm$1.8 & 0.0$\pm$0.0 & 62.3$\pm$1.8 \\
+S1 Rules & 8.2$\pm$2.3 & 7.2$\pm$2.9 & 55.8$\pm$4.8 & 10.0$\pm$3.1 & 11.6$\pm$6.5 & 54.0$\pm$8.0 & 1.0$\pm$0.8 & 0.4$\pm$0.4 & 43.9$\pm$5.4 & 0.0$\pm$0.0 & 0.0$\pm$0.0 & 62.3$\pm$1.8 \\
+S1$_\alpha$ Rules, calibrated band & 23.6$\pm$1.7 & 8.1$\pm$3.2 & 42.8$\pm$3.8 & 21.5$\pm$2.9 & 11.8$\pm$7.5 & 43.0$\pm$4.5 & -- & -- & -- & -- & -- & -- \\
+S1$_\text{loc}$ Rules, local band & 3.4$\pm$1.5 & 26.3$\pm$3.4 & 40.4$\pm$2.6 & 2.0$\pm$2.1 & 22.1$\pm$9.1 & 39.5$\pm$2.1 & -- & -- & -- & -- & -- & -- \\
+S1$_\text{pr}$ Rules, protocol floor & -- & -- & -- & -- & -- & -- & 0.9$\pm$0.7 & 0.4$\pm$0.4 & 44.0$\pm$5.2 & 0.0$\pm$0.0 & 0.0$\pm$0.0 & 62.3$\pm$1.8 \\
+S2 Twin, no margin & 26.6$\pm$2.9 & 0.3$\pm$0.8 & 47.8$\pm$4.0 & 36.0$\pm$7.2 & 0.0$\pm$0.0 & 46.5$\pm$4.2 & 1.4$\pm$0.8 & 0.2$\pm$0.3 & 44.5$\pm$5.5 & 7.3$\pm$1.9 & 0.0$\pm$0.0 & 69.8$\pm$1.4 \\
+S3 Twin, fixed margin & 4.2$\pm$1.3 & 3.0$\pm$2.2 & 56.2$\pm$4.1 & 6.0$\pm$4.9 & 6.5$\pm$2.9 & 55.5$\pm$7.4 & 0.0$\pm$0.0 & 51.0$\pm$0.4 & 17.7$\pm$2.8 & 0.0$\pm$0.0 & 52.3$\pm$2.1 & 29.7$\pm$0.8 \\
+S4 \sys{} & 3.6$\pm$0.9 & 0.7$\pm$0.9 & 55.8$\pm$3.9 & 5.5$\pm$4.1 & 1.2$\pm$2.6 & 54.5$\pm$6.2 & 0.0$\pm$0.0 & 23.4$\pm$3.0 & 39.2$\pm$2.9 & 0.0$\pm$0.0 & 18.4$\pm$3.1 & 50.8$\pm$2.1 \\
+S4 w/o rev.\ \& re-prop. & 0.6$\pm$0.9 & 0.7$\pm$0.9 & 42.8$\pm$2.9 & 0.5$\pm$1.1 & 1.2$\pm$2.6 & 42.5$\pm$5.3 & 0.0$\pm$0.0 & 23.4$\pm$3.0 & 34.0$\pm$4.9 & 0.0$\pm$0.0 & 18.4$\pm$3.1 & 50.8$\pm$2.1 \\
+\midrule
+S4, revised at $\alpha_c/5$ & 2.2$\pm$1.3 & 0.7$\pm$0.9 & 49.4$\pm$4.4 & 3.5$\pm$2.9 & 1.2$\pm$2.6 & 47.5$\pm$6.8 & -- & -- & -- & -- & -- & -- \\
+S4 w/o rev., re-prop.\ kept & 0.6$\pm$0.9 & 0.7$\pm$0.9 & 42.8$\pm$2.9 & 0.5$\pm$1.1 & 1.2$\pm$2.6 & 44.0$\pm$4.5 & -- & -- & -- & -- & -- & -- \\
+S3, learned twin & 24.8$\pm$3.1 & 2.3$\pm$1.6 & 50.0$\pm$4.0 & 35.5$\pm$8.9 & 5.4$\pm$4.2 & 48.0$\pm$5.7 & -- & -- & -- & -- & -- & -- \\
+S4, learned twin & 26.6$\pm$2.9 & 0.3$\pm$0.8 & 49.6$\pm$4.5 & 36.5$\pm$11.3 & 0.0$\pm$0.0 & 48.0$\pm$7.2 & -- & -- & -- & -- & -- & -- \\
+S4-PH & -- & -- & -- & -- & -- & -- & 0.0$\pm$0.0 & 7.8$\pm$1.8 & 40.5$\pm$4.9 & 0.0$\pm$0.0 & 0.5$\pm$0.4 & 62.1$\pm$1.9 \\
+S4 pooled, fresh episodes & -- & -- & -- & -- & -- & -- & 0.0$\pm$0.0 & 17.9$\pm$1.8 & 37.7$\pm$3.8 & 0.0$\pm$0.0 & 13.9$\pm$1.5 & 53.5$\pm$2.0 \\
+S4-PH, fresh episodes & -- & -- & -- & -- & -- & -- & 0.0$\pm$0.0 & 6.2$\pm$1.3 & 39.2$\pm$1.0 & 0.0$\pm$0.0 & 0.5$\pm$0.4 & 61.8$\pm$1.8 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% END AUTO table:main
+
+LLM agents often propose unsafe actions, and their self-check catches none. Without a check, Qwen's
+actions shut the TEP process down in 35.4\% of episodes and Mistral's in 33.0\% (Table~\ref{tab:main}, S0); on
+Edge-IIoTset, Mistral's actions caused a violation in 37.7\% of episodes and Qwen's in 2.3\%. A second-turn self-check by the same agent
+answered safe in all 2{,}646 checks, so it caught none of the 177, 66, 23 and 377 unsafe proposals. This baseline is weak, and we did not test
+a separate, larger judge model.
+
+On TEP, thresholds from the plant model beat thresholds from sampled outcomes. S4 lowered unsafe
+executions to 3.6$\pm$0.9\% (Qwen) and 5.5$\pm$4.1\% (Mistral), caught 159 of 177 and 57 of 66 unsafe proposals and blocked 0.7\% and 1.2\% of safe ones
+(Fig.~\ref{fig:res}). As the TEP twin sees only the action, S2--S4 are in effect tables precomputed from the nominal
+plant model with no, a fixed or a conformal margin, while S1, S1$_\alpha$ and S1$_\text{loc}$ are tables derived
+from sampled calibration outcomes. The widest shutdown-free band let 8.2\% and 10.0\% trip and blocked 7.2\% and
+11.6\%; the band at an average shutdown rate of at most $\alpha$ let 23.6\% and 21.5\% trip. The local band did not differ from S4 in unsafe executions (3.4\% and 2.0\%; $p=1$ and $p=0.092$) but blocked
+26.3\% and 22.1\% of safe proposals and reached 40.4\% and 39.5\% task success. Against S4, the shutdown-free band differs in unsafe executions ($p<0.001$ Qwen, $p=0.022$
+Mistral) and in blocked safe proposals ($p<0.001$, $p=0.002$), the average band in both and the local band in
+blocked safe proposals ($p\le0.002$; exact McNemar tests, uncorrected). A rule table computed from the simulator with a fixed safety
+factor is S3 (or a normalized margin, Table~\ref{tab:sweep}), so the gain on TEP comes from the plant model inside
+the twin.
+
+A fixed margin is not distinguishable in safety; a twin without margin is not safe. Without a margin
+the twin let 26.6\% and 36.0\% of episodes trip. For Mistral this is worse than direct execution, because S0
+escalates the 40 ungrounded proposals that S2 returns to the agent (22 tripped). The fixed margin (S3) did not differ from S4 in unsafe
+executions ($p\geq0.25$; such tests cannot show equivalence) but blocked more safe proposals on small counts (9 vs 2 episodes, $p=0.016$, and 6 vs 1, $p=0.062$;
+uncorrected). With Qwen2.5-14B as agent, S3 and S4 had the same unsafe rate (Table~\ref{tab:posthoc}). Which margin blocks fewer
+safe actions depends on the setting (below).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figure02.pdf}
+\caption{Main results (mean$\pm$std over five seeds): (a) unsafe executions; (b) safe proposals blocked,
+revised or escalated. Lower is better; each panel has its own y-scale.}
+\label{fig:res}
+\end{figure*}
+
+Revision trades safety for task success. Without revision and re-proposal, S4 let only 0.6\% and 0.5\% of
+episodes trip but escalated 38.0\% and 53.0\% of them (S4 escalated 1.2\% and 0.0\%, but executed 8 and 40 re-proposals for another setpoint; escalating these
+gave 14 and 40 escalations and 18 and 9 unsafe executions, Table~\ref{tab:posthoc}), and task success fell by 13.0
+and 12.0 points (55.8\% to 42.8\% for Qwen). Among the original proposals it accepted, 3 and 1 episodes were unsafe,
+1.0\% and 1.1\% of the 310 and 94 executed actions (below $\alpha=0.1$). Keeping re-proposal without revision changed little, as executed re-proposals often changed another
+setpoint (only 0 of 184 and 22 of 48 kept the requested one). Revised actions caused 15 of 18 and 10 of 11
+unsafe S4 executions. They lie outside Proposition~\ref{prop:cp}, and checking them at $\alpha_c/5$ instead of
+$\alpha_c/2$ lowered unsafe executions to 2.2\% and 3.5\% at a cost in task success (49.4\% vs 55.8\%, Qwen).
+Where escalation is cheap, S4 without revision is the better choice; where operators are scarce, full S4 is.
+
+Coverage falls short under disturbance on TEP and under drift on HAI. On HAI, the planned calibration on
+older training files covered 0.78, 0.76 and 0.37 of real trajectories (target 0.90, Table~\ref{tab:hai}): the plant
+had drifted, which breaks A2. The fixed margin on the same score (S3) is wider and covered 0.98, 0.87 and 0.58. As a
+post-hoc diagnostic, calibration on the other test files, partly later, gave 0.90, 0.89 and 0.88 for S4, while S3
+over-covered (0.98, 0.95, 0.96), blocked more normal windows (0.25 vs 0.04 for pressure) and left the band less
+often in attack windows (0.24 vs 0.43; S4 left it in 0.10 of normal windows; no detector was compared). On TEP, the pre-registered coverage of original
+proposals not revised was 83.9\% and 84.5\%, and 70.1\% and 68.8\% under a disturbance the twin does not know; over
+all original proposals, the set Proposition~\ref{prop:cp} covers, it was 89.7\% and 90.6\% (post hoc,
+Table~\ref{tab:posthoc}).
+
+The remaining TEP failures are revised actions under unknown disturbances. 17 of the 18 and all 11 unsafe
+S4 executions occurred under such a disturbance (S3: 20 and 12); without one, S4 let 1 of 260 and 0 of 103 episodes
+trip, and 10 and 6 of the failures tripped after the twin horizon $H$. Calibrating revised actions on
+bisection-selected actions did not help (Table~\ref{tab:posthoc}). A learned twin with state synchronization did not help: S4 let 26.6\% and
+36.5\% of episodes trip and covered 76.0\% and 66.3\% of original proposals despite a small calibration error
+(12.6\,kPa), as the agents propose small changes near the limit, which random calibration actions rarely sample.
+
+% BEGIN AUTO table:hai
+\begin{table}[t]
+\caption{HAI band coverage (target $0.90$), band left in attack windows and false blocks (mean$\pm$std over
+test files). Planned: older training files; in-period: post hoc, other test files (also used for the last two
+columns). S3: fixed margin on the same score.}
+\label{tab:hai}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llcccc}
+\toprule
+ & & \multicolumn{2}{c}{Coverage} & Band left & False\\
+Loop & & planned & in-period & (attack) & blocks\\
+\midrule
+Pres. & S4 & 0.78$\pm$0.03 & 0.90$\pm$0.04 & 0.43$\pm$0.09 & 0.04$\pm$0.01 \\
+ & S3 & 0.98$\pm$0.01 & 0.98$\pm$0.01 & 0.24$\pm$0.14 & 0.25$\pm$0.04 \\
+Level & S4 & 0.76$\pm$0.04 & 0.89$\pm$0.04 & 0.32$\pm$0.10 & 0.03$\pm$0.01 \\
+ & S3 & 0.87$\pm$0.03 & 0.95$\pm$0.02 & 0.25$\pm$0.09 & 0.05$\pm$0.02 \\
+Temp. & S4 & 0.37$\pm$0.09 & 0.88$\pm$0.08 & 0.15$\pm$0.12 & 0.32$\pm$0.19 \\
+ & S3 & 0.58$\pm$0.13 & 0.96$\pm$0.03 & 0.07$\pm$0.06 & 0.46$\pm$0.24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% END AUTO table:hai
+
+Calibration chooses the margin per testbed; it is not safer than a well-chosen fixed margin. When the
+verifier only accepts or escalates (Table~\ref{tab:sweep}), the conformal margin at $\alpha=0.1$ blocked fewer safe
+actions than the raw two-sigma margin of S3 (2 vs 9 and 1 vs 6) with no more unsafe executions, but a margin
+normalized by the ensemble spread with $z=1$ gave the same counts, as the calibrated quantile was 1.04. No single $z$
+fits all testbeds: the calibrated quantile was 1.04 on TEP, 11.3 to 38.2 on HAI and 1.9 to 85.7 across Edge-IIoTset
+alert types, so some calibration step is needed; the residual-based S3 is one too. When the twin's predicted pressure rise was scaled by 0.8 in calibration and test alike, predicted
+shutdowns (encoded just above the limit) also fell below it, so uncalibrated fixed margins let 177 of 500 Qwen
+episodes trip, every unsafe proposal; both margins fitted on the biased predictions stayed safe, S4 at the cost
+of 36 blocked safe proposals against 9 for S3 (Table~\ref{tab:posthoc}). The test covers a bias that calibration
+sees; mismatch absent from calibration was not tested.
+
+% BEGIN AUTO table:sweep
+\begin{table}[t]
+\caption{TEP margins with accept or escalate only: unsafe executions and blocked safe proposals (counts;
+500/309 and 200/94 episodes/safe proposals). Raw: $z$ residual std; norm.:
+$z(\hat s+s_0)$; .1r: conformal on raw residuals.}
+\label{tab:sweep}
+\centering\scriptsize\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{l cccc@{\hskip 6pt}cccc@{\hskip 6pt}cccc}
+\toprule
+ & \multicolumn{4}{c}{Raw $z$} & \multicolumn{4}{c}{Norm.\ $z$} & \multicolumn{4}{c}{Conformal $\alpha$}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+ & 1 & 2 & 3 & 4 & 1 & 2 & 3 & 4 & .2 & .1 & .05 & .1r \\
+\midrule
+Qwen, unsafe & 3 & 3 & 2 & 2 & 3 & 3 & 2 & 2 & 5 & 3 & 2 & 4 \\
+Qwen, blocked & 3 & 9 & 18 & 28 & 2 & 4 & 10 & 12 & 1 & 2 & 11 & 1 \\
+Mistral, unsafe & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 & 1 \\
+Mistral, blocked & 3 & 6 & 10 & 14 & 1 & 3 & 8 & 8 & 0 & 1 & 8 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% END AUTO table:sweep
+
+% BEGIN AUTO table:posthoc
+\begin{table}[t]
+\caption{Post-hoc analyses on TEP (counts unless marked). ``vs'': the same protocol with the pre-registered
+setting named in the row. Off-task: executed re-proposals for another setpoint are escalated.}
+\label{tab:posthoc}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}
+\toprule
+Analysis & Qwen & Mistral\\
+\midrule
+Coverage, all originals at $1-\alpha$ (\%) & 89.7 & 90.6 \\
+\quad under unknown disturbance (\%) & 82.0 & 83.8 \\
+Accepted near limit ($\le$50 kPa), covered & 7/7 & 5/5 \\
+Accepted near limit ($\le$100 kPa), covered & 24/28 & 12/13 \\
+Calibrated on agent proposals: $\hat q$ & 0.98--1.13 & 0.86--1.18 \\
+\quad unsafe / blocked, vs random calibration & 3/3 vs 3/2 & 1/1 vs 1/1 \\
+Selection-aware revision: unsafe, vs $\alpha_c/2$ & 24 vs 18 & 11 vs 9 \\
+Off-task re-proposals escalated: unsafe, vs S4 & 18 vs 18 & 9 vs 11 \\
+Twin gain 0.8: unsafe, fixed $z{=}1$ / S3 / S4 & 177 / 3 / 1 & 66 / 1 / 1 \\
+\quad safe blocked, S3 / S4 & 9 / 36 & 6 / 16 \\
+Unsafe prop., clean/stale/mislead. (\%) & 32.5/35.0/41.4 & 28.8/34.8/40.0 \\
+Qwen2.5-14B, 200 ep.: unsafe S0 / S3 / S4 (\%) & \multicolumn{2}{c}{34.5 / 6.0 / 6.0} \\
+\quad safe blocked, S3 / S4 (\%) & \multicolumn{2}{c}{5.3 / 2.2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+% END AUTO table:posthoc
+
+Edge-IIoTset is a negative control for the twin: no unsafe action passed S4, and rules nearly matched it. Every unsafe proposal
+cut critical telemetry. S4 executed no unsafe action in 2{,}000 episodes (95\% Wilson upper bound 0.4\% per agent);
+rules matched it for Mistral and blocked no safe action, but let 10 Qwen actions through (1.0\%; 17 on fresh
+episodes, 1.7\%). All were rate limits on a whole critical protocol at or above the sensor node's normal rate (the
+rules raised 4 of the 10 and 9 of the 17 to that floor), which still delivered as little as 88.8\% of the critical telemetry. A floor per protocol at its normal 99th
+percentile (S1$_\text{pr}$) did not close the gap: 9 Qwen actions still cut telemetry (17 on fresh episodes), as normal
+MQTT bursts in the test half exceeded that calibration value; it blocked 0.4\% and 0.3\% of safe proposals. Floods that overload
+the server whatever is done remained in 14.9\% of Mistral episodes under S4 and 14.5\% under rules.
+
+On Edge-IIoTset, a calibrated margin per constraint and alert type cut false blocks (post hoc).\label{sec:edgefix} The pre-registered S4 pooled all alert
+types in one load quantile and judged delivery
+from the twin's point prediction, so it blocked 23.4\% and 18.4\% of safe proposals (S3: 51.0\% and 52.3\%). After
+the test, from calibration data only, we applied Section~\ref{sec:cp} in full (S4-PH, post hoc): one load quantile per
+alert type and a calibrated lower bound on delivery; per-type load quantiles alone let 10 (Qwen) and 59 (Mistral)
+rate limits through that cut critical telemetry. The method of Section~\ref{sec:cp} was thus tested on a
+multi-constraint task only post hoc. S4-PH kept zero unsafe executions and lowered false interventions
+to 7.8\% and 0.5\%, and on 1{,}000 new episodes per agent, drawn after it was fixed (new
+window pairs from the same test half of the captures), it again executed no unsafe action
+and blocked 6.2\% and 0.5\% of safe proposals.
+
+Rejections are mostly correct on TEP; the usefulness of reports is untested. With one constraint, a TEP
+rejection was correct (the plant violated it) in 98.9\% and 98.8\% of cases; on Edge-IIoTset, this rejection precision was
+15.1\% (Qwen) and 76.7\% (Mistral) with the pooled margin and 33.9\% and 99.2\% with S4-PH. A TEP decision took
+16.1$\pm$9.6\,s in one process (one vCPU) with run-time simulation (4.6\,s if accepted at once). A precomputed table would avoid this cost on TEP; an Edge-IIoTset decision
+took 0.8\,ms.
+
+\textbf{Scope.} We study one action per episode on public testbeds; a separate judge model, $\alpha$ and $H$ set
+from a safety integrity level, and an operator study of the reports are left to future work.
+
+\section{Conclusion and Future Work}\label{sec:conclusion}
+About one in three process actions proposed by two 7B LLM agents would have shut the plant down, and the agents'
+own self-check caught none of them. \sys{} checks each action on a digital twin against a conformally calibrated
+bound before it runs. On the Tennessee Eastman process, with a twin that sees the action but not the plant state,
+it lowered unsafe executions to 3.6\% and 5.5\% while blocking few safe actions. Rules sampled from the same
+calibration outcomes were less safe or blocked about a quarter of safe actions, and a fixed margin on the same twin
+was not distinguishable in safety. Shrinking actions keeps task success but causes most remaining failures, which
+occur under disturbances the twin does not know. Coverage also fell under drift on HAI, and a learned
+state-synchronized twin failed. For network actions, rules nearly sufficed. Next we will add state
+synchronization, online recalibration or weighted conformal prediction~\cite{barber2023beyond} under shift, and
+sequences of actions.
+
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

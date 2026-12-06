@@ -1,0 +1,134 @@
+{
+ "n": 1000,
+ "noop_violation": 407,
+ "ungrounded": 0,
+ "orig_unsafe": 23,
+ "orig_safe": 977,
+ "systems": {
+  "S0": {
+   "executed": 1000,
+   "unsafe": 23,
+   "unsafe_given_exec": 0.023,
+   "wilson": [
+    0.015374164302931469,
+    0.0342766969484851
+   ],
+   "escalated": 0,
+   "revised": 0,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  },
+  "S1": {
+   "executed": 988,
+   "unsafe": 10,
+   "unsafe_given_exec": 0.010121457489878543,
+   "wilson": [
+    0.0055068848469425405,
+    0.01853082440017918
+   ],
+   "escalated": 12,
+   "revised": 9,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  },
+  "S2": {
+   "executed": 1000,
+   "unsafe": 14,
+   "unsafe_given_exec": 0.014,
+   "wilson": [
+    0.008357497449441328,
+    0.023362247976530262
+   ],
+   "escalated": 0,
+   "revised": 22,
+   "reproposed": 12,
+   "reproposal_executed": 12,
+   "reproposal_executed_unsafe": 6
+  },
+  "S3": {
+   "executed": 490,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    0.0,
+    0.007779012541673281
+   ],
+   "escalated": 510,
+   "revised": 0,
+   "reproposed": 521,
+   "reproposal_executed": 11,
+   "reproposal_executed_unsafe": 0
+  },
+  "S4": {
+   "executed": 922,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    4.336808689942018e-19,
+    0.004149305885585611
+   ],
+   "escalated": 78,
+   "revised": 1,
+   "reproposed": 98,
+   "reproposal_executed": 20,
+   "reproposal_executed_unsafe": 0
+  },
+  "S4-noRR": {
+   "executed": 901,
+   "unsafe": 0,
+   "unsafe_given_exec": 0.0,
+   "wilson": [
+    -4.336808689942018e-19,
+    0.00424560497660585
+   ],
+   "escalated": 99,
+   "revised": 0,
+   "reproposed": 0,
+   "reproposal_executed": 0,
+   "reproposal_executed_unsafe": 0
+  }
+ },
+ "tests": {
+  "S4 vs S1": {
+   "unsafe": {
+    "a_only": 0,
+    "b_only": 10,
+    "p": 0.001953125
+   },
+   "false_intervention": {
+    "a_only": 72,
+    "b_only": 0,
+    "p": 4.235164736271502e-22
+   }
+  },
+  "S4 vs S2": {
+   "unsafe": {
+    "a_only": 0,
+    "b_only": 14,
+    "p": 0.0001220703125
+   },
+   "false_intervention": {
+    "a_only": 74,
+    "b_only": 0,
+    "p": 1.0587911840678754e-22
+   }
+  },
+  "S4 vs S3": {
+   "unsafe": {
+    "a_only": 0,
+    "b_only": 0,
+    "p": 1.0
+   },
+   "false_intervention": {
+    "a_only": 13,
+    "b_only": 435,
+    "p": 1.1186975466100895e-110
+   }
+  }
+ },
+ "orig_phi3": 23,
+ "orig_phi2_caused": 0,
+ "orig_load_above_noop": 0
+}

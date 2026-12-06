@@ -1,0 +1,7 @@
+Official logos used in figure01:
+- logo_qwen3.png  https://qianwen-res.oss-accelerate-overseas.aliyuncs.com/logo_qwen3.png (Qwen team's official CDN), 2026-12-04, unmodified
+- qwen_mark.png   hexagon mark cropped from logo_qwen3.png (wordmark "Qwen3" removed because the paper uses Qwen2.5), 400 px
+AWS icons: official AWS Architecture Icons bundled in draw.io (mxgraph.aws4).
+- mistral_cover_black.webp  https://mistral.ai/_astro/cover-logo-icon-black_12TlO4.webp (official black "M" mark from
+  Mistral AI's brand page https://mistral.ai/brand), 2026-12-04, unmodified. Black version chosen (figure has no red).
+- mistral_mark.png  the mark cropped from the card, off-white background made transparent, 400 px (nearest-neighbour)
